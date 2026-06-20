@@ -665,10 +665,11 @@ function showComplete() {
 }
 
 // Swipe support
-let touchStartX = 0, touchStartY = 0;
+let touchStartX = 0, touchStartY = 0, didTouch = false;
 flashcard.addEventListener('touchstart', e => {
   touchStartX = e.touches[0].clientX;
   touchStartY = e.touches[0].clientY;
+  didTouch = true;
 }, { passive: true });
 flashcard.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - touchStartX;
@@ -679,7 +680,10 @@ flashcard.addEventListener('touchend', e => {
     else markCard('right');
   }
 }, { passive: true });
-flashcard.addEventListener('click', flipCard);
+flashcard.addEventListener('click', e => {
+  if (didTouch) { didTouch = false; return; }
+  flipCard();
+});
 
 // Keyboard
 document.addEventListener('keydown', e => {
