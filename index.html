@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kathak & Indian Dance Flashcards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card-front: #0f3460;
+    --card-back: #533483;
+    --accent: #e94560;
+    --gold: #f5a623;
+    --text: #eaeaea;
+    --text-muted: #a0a0c0;
+    --border: rgba(255,255,255,0.1);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 { font-size: 1rem; font-weight: 700; color: var(--gold); }
+  header .subtitle { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* Progress */
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.1);
+    position: sticky;
+    top: 57px;
+    z-index: 9;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--accent));
+    transition: width 0.3s ease;
+  }
+
+  /* Category tabs */
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 16px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    background: var(--bg);
+  }
+  .stats span { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-green { background: #4caf50; }
+  .dot-red { background: var(--accent); }
+  .dot-gray { background: #666; }
+
+  /* Card area */
+  .card-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    perspective: 1000px;
+  }
+  .card-counter {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* Flashcard */
+  .flashcard {
+    width: 100%;
+    max-width: 480px;
+    height: 280px;
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .card-front {
+    background: linear-gradient(135deg, var(--card-front), #1a5276);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .card-back {
+    background: linear-gradient(135deg, var(--card-back), #3d1a78);
+    border: 1px solid rgba(255,255,255,0.12);
+    transform: rotateY(180deg);
+  }
+
+  .card-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 12px;
+  }
+  .card-category-tag {
+    font-size: 0.6rem;
+    background: rgba(255,255,255,0.12);
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    color: var(--gold);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .card-question {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: white;
+  }
+  .card-answer {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: rgba(255,255,255,0.92);
+    overflow-y: auto;
+    max-height: 200px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.2) transparent;
+  }
+  .card-answer::-webkit-scrollbar { width: 3px; }
+  .card-answer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+  .tap-hint {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.35);
+    margin-top: 12px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px 8px;
+    justify-content: center;
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 12px;
+    border: none;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-wrong { background: rgba(233,69,96,0.2); color: #f07090; border: 1px solid rgba(233,69,96,0.3); }
+  .btn-right { background: rgba(76,175,80,0.2); color: #6fcf7a; border: 1px solid rgba(76,175,80,0.3); }
+  .btn-skip { background: rgba(255,255,255,0.07); color: var(--text-muted); border: 1px solid var(--border); flex: 0.5; }
+
+  /* Nav buttons */
+  .nav-controls {
+    display: flex;
+    gap: 8px;
+    padding: 4px 16px 16px;
+    justify-content: center;
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .btn-nav {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-nav:active { transform: scale(0.96); }
+  .btn-shuffle {
+    background: rgba(245,166,35,0.12);
+    border-color: rgba(245,166,35,0.3);
+    color: var(--gold);
+  }
+  .btn-reset {
+    background: rgba(233,69,96,0.1);
+    border-color: rgba(233,69,96,0.2);
+    color: #f07090;
+  }
+
+  /* Empty state */
+  .empty { text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 40px; }
+
+  /* Completion screen */
+  .complete-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    flex: 1;
+  }
+  .complete-screen.show { display: flex; }
+  .complete-emoji { font-size: 3.5rem; margin-bottom: 16px; }
+  .complete-screen h2 { font-size: 1.4rem; color: var(--gold); margin-bottom: 8px; }
+  .complete-screen p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; line-height: 1.5; }
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 300px; margin-bottom: 28px; }
+  .score-box { background: var(--surface); border-radius: 12px; padding: 14px; border: 1px solid var(--border); }
+  .score-num { font-size: 1.6rem; font-weight: 800; }
+  .score-lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+  .score-green .score-num { color: #4caf50; }
+  .score-red .score-num { color: var(--accent); }
+  .btn-restart {
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    border: none;
+    padding: 14px 36px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .btn-retry-wrong {
+    background: rgba(233,69,96,0.15);
+    color: #f07090;
+    border: 1px solid rgba(233,69,96,0.3);
+    padding: 11px 24px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🪷 Kathak & Indian Dance</h1>
+    <div class="subtitle">Bhushan Part III — Midterm & Final Review</div>
+  </div>
+  <div style="font-size:0.7rem;color:var(--text-muted);text-align:right;" id="mode-label">Study Mode</div>
+</header>
+
+<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="stats">
+  <span><span class="dot dot-green"></span><span id="stat-right">0 correct</span></span>
+  <span><span class="dot dot-gray"></span><span id="stat-unseen" >0 unseen</span></span>
+  <span><span class="dot dot-red"></span><span id="stat-wrong">0 to review</span></span>
+</div>
+
+<div class="card-area" id="card-area">
+  <div class="card-counter" id="card-counter"></div>
+  <div class="flashcard" id="flashcard">
+    <div class="card-face card-front" id="card-front">
+      <div class="card-label">Question</div>
+      <div class="card-category-tag" id="card-cat-tag"></div>
+      <div class="card-question" id="card-question"></div>
+      <div class="tap-hint">Tap to reveal answer</div>
+    </div>
+    <div class="card-face card-back" id="card-back">
+      <div class="card-label">Answer</div>
+      <div class="card-answer" id="card-answer"></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls" id="controls">
+  <button class="btn btn-wrong" onclick="markCard('wrong')">✗ Still Learning</button>
+  <button class="btn btn-skip" onclick="nextCard()">→ Skip</button>
+  <button class="btn btn-right" onclick="markCard('right')">✓ Got It</button>
+</div>
+
+<div class="nav-controls">
+  <button class="btn-nav" onclick="prevCard()">← Prev</button>
+  <button class="btn-nav btn-shuffle" onclick="shuffleCards()">⇌ Shuffle</button>
+  <button class="btn-nav btn-reset" onclick="resetAll()">↺ Reset</button>
+</div>
+
+<div class="complete-screen" id="complete-screen">
+  <div class="complete-emoji">🎉</div>
+  <h2>Deck Complete!</h2>
+  <p id="complete-msg"></p>
+  <div class="score-grid">
+    <div class="score-box score-green"><div class="score-num" id="final-right">0</div><div class="score-lbl">Correct</div></div>
+    <div class="score-box score-red"><div class="score-num" id="final-wrong">0</div><div class="score-lbl">Review</div></div>
+  </div>
+  <button class="btn-restart" onclick="resetAll()">Restart All Cards</button>
+  <br><br>
+  <button class="btn-retry-wrong" onclick="retryWrong()" id="retry-btn">↺ Retry Incorrect Only</button>
+</div>
+
+<script>
+const ALL_CARDS = [
+  // ─── TERMINOLOGY ───
+  {cat:"Terminology", q:"What is Kasak (also spelled Kalas)?", a:"The movement of the wrist in dance according to Taal. Wrist movements executed in rhythm."},
+  {cat:"Terminology", q:"What is Kataksha (Kataksh)?", a:"Looking with an askewed (sideways) glance. In Drishti Bhed it is considered similar to Sachi Drishti. Dancers use it in Thath, Sama, or while emoting."},
+  {cat:"Terminology", q:"What is Masak?", a:"A movement in which the shoulders move in a circular fashion, with the chest and lower sides also participating. Female dancers move the breasts by inhaling/exhaling."},
+  {cat:"Terminology", q:"What is Thath (Thaat)?", a:"The opening pose of dance where the dancer stands in a special stance using Kasak, Masak, and Kalas in a Laya. No Bhavas are demonstrated — only graceful movement of ang, upang, and pratyang. Thaat means 'decoration' or 'graceful attitude.' It aligns waist, hips, thighs, neck, arms, chest, and feet in a slow tempo."},
+  {cat:"Terminology", q:"What is Guru?", a:"A revered teacher in any specific sphere."},
+  {cat:"Terminology", q:"What is Drut (Dhrut) Laya?", a:"Fast tempo — double the speed of Madhya Laya. 'Ginti' (counting) is used in Tihai instead of Bols."},
+  {cat:"Terminology", q:"What are the three kinds of Laya?", a:"1. Laya Vilambit — slow tempo\n2. Laya Madhyam — moderate/medium tempo\n3. Laya Drut — fast tempo"},
+  {cat:"Terminology", q:"What are Laghoo (Laghu), Dhrutam, and Anudhrutam?", a:"The structural units of every Talam/Taal:\n• Dhrutam — 2-beat pattern, notated 'O'\n• Anudhrutam — single beat, notated 'U'\n• Laghu — variable beats (3, 4, 5, 7, or 9) depending on tala type, notated '|'"},
+  {cat:"Terminology", q:"What is Ghunghroo (Ghunghroos)?", a:"Small bells tied around a dancer's ankles. In Kathak they are not fixed to a pad but individually woven along a thick string. Usually 100 bells per ankle; beginners use 25–50. Maximum practical is ~150."},
+  {cat:"Terminology", q:"What are the six elements of Natya?", a:"1. Nritta (pure dance)\n2. Geeta (song)\n3. Abhinaya (gestures/expression)\n4. Tala (rhythm)\n5. Bhava (emotions)\n6. Rasa (sentiment)"},
+  {cat:"Terminology", q:"What is Gharanedari?", a:"The system of hereditary school/lineage in Indian classical arts, where skills were confined within families or lineages (Gharanas). Began during the Rajput period."},
+  {cat:"Terminology", q:"What does 'Kathak' literally mean?", a:"From the Sanskrit word 'Katha' meaning story. A Kathak is a storyteller — 'one who tells story is called Kathak' (Katha Kahe so Kathak)."},
+  {cat:"Terminology", q:"What is Tatkar?", a:"Footwork — one of the main Nrit elements in Kathak performance."},
+  {cat:"Terminology", q:"What is Thumri Bhav?", a:"Emoting to a Thumri poem — part of the expressive/emoting section of a Kathak performance."},
+  {cat:"Terminology", q:"What is Paran in Kathak?", a:"A Kathak composition type performed during Nrit. Parans in the Jaipur Gharana incorporate compositions from the Pakhawaj."},
+  {cat:"Terminology", q:"What is Laykari?", a:"Variations done in the rhythm — a key technical feature emphasized in the Jaipur Gharana of Kathak."},
+  {cat:"Terminology", q:"What is Sam (pronounced 'sum')?", a:"The first beat of a time-cycle (taal), meaning 'even' or 'equal' — ultimately meaning nil/zero. The Banaras Gharana is known for making great use of the floor when taking Sam."},
+
+  // ─── KATHAK HISTORY ───
+  {cat:"Kathak History", q:"What is the origin of the word 'Kathak' and who are considered the first Kathakas?", a:"From Sanskrit 'Katha' (story). Storytellers called Kathakas told stories from Ramayana and Mahabharata through song and dance. Lava and Kusha (disciples of Sage Valmiki) are considered the first Kathakas, narrating Rama's story in his court."},
+  {cat:"Kathak History", q:"How did Kathak transform during the Muslim/Mughal age?", a:"Kathak shifted from temple to court dance. Hindu culture was impacted and Kathak absorbed court pomp and pleasure. It imbibed Muslim literature, Ragas, Beats, and poetry like Ghazals. Thumri became central. The Lord was replaced by the King; Devdasis became Saki. The three Gharanas (Lucknow, Jaipur, Banaras) were founded during this period."},
+  {cat:"Kathak History", q:"Which two kings are credited with reviving/supporting Kathak?", a:"1. Akbar (Mughal emperor) — broadened themes beyond Hindu mythology\n2. Nawab Wajid Ali Shah — crucial patron of Lucknow Gharana in early 19th century"},
+  {cat:"Kathak History", q:"What are the two main parts of a Kathak performance?", a:"1. Nrit (pure dance) — includes Thath, Amad, Tode, Tukde, Paran, Tatkar\n2. Emoting — includes GatNikas, GatBhava, and Thumri Bhav (emoting a poem)"},
+  {cat:"Kathak History", q:"What is the classical costume for female Kathak dancers?", a:"Women wear Lehnga Choli with Dupatta. The Mughal style is an Angarkha (similar to Churidar-Kameez but tighter above waist) with 'Anarkali' style skirt for spins. Belt of zari or precious stones; optional bandi (waistcoat) and peaked cap."},
+  {cat:"Kathak History", q:"What is the classical costume for male Kathak dancers?", a:"Traditional: bare-chested with Dhoti tied in Bengali style (many pleats). Option of bandi (waistcoat).\nMughal: Kurta (knee-length) + Churidar + optional Angarkha. Small peaked cap possible."},
+  {cat:"Kathak History", q:"When was the Sangeet Natak Academy established and what does it do?", a:"Established in 1954 by the Central Government. It preserves and develops traditions of music, dance and drama; organizes programmes, provides financial aid to artists, and honours them."},
+  {cat:"Kathak History", q:"Name the dance styles flourishing in South India during the Mughal period.", a:"Bharatnatyam, Kathakali, Kuchipudi, and Yakshagan — all flourished as Muslim culture did not strongly influence the south. Kings there established dance schools and bequeathed villages to dance teachers."},
+
+  // ─── HISTORY OF INDIAN DANCE ───
+  {cat:"Indian Dance History", q:"What is the oldest evidence of Indian dance?", a:"A dancing figurine found at Mohenjo-daro and Harappa (Indus Valley Civilization), showing dance had an important social role ca. 5000–6000 BC."},
+  {cat:"Indian Dance History", q:"Describe Nritya during the Vedic period.", a:"Nritya was enriched with new emotions and variety. The word 'Nritya' appears in the Vedas. Women participated openly as singers, dancers, and instrumentalists with high social status. Dance was essential at all festivals."},
+  {cat:"Indian Dance History", q:"What did Aryans contribute to Indian dance?", a:"Aryans linked Nritya to Yoga and gave it spiritual meaning. They developed: Natya Nritya (dance drama), Geet Nritya (dance + song), Roop Nritya (abhinaya + dance), Bhav Nritya (emoting through dance). They considered purity as beauty, and Nritya as its expression."},
+  {cat:"Indian Dance History", q:"What is Natyashastra and when was it created?", a:"Created by Muni Bharat (Bharata) during the 3rd Century AD (Naga period). It is the foundational text on music, dance, and drama still available today. The Naga people used dance in worship and built Rangshalas (auditoriums)."},
+  {cat:"Indian Dance History", q:"What is the significance of the Gupta period (4th century AD) for Indian dance?", a:"Called the Golden Period — Chandra Gupta II (Vikramaditya) reigned from 375 AD. Indian music and dance became internationally popular. Kalidasa's plays (Malavikagnimitram, Vikramourvashiyam) flourished. Artists elevated dance to devotion. Dance crossed India's frontiers."},
+  {cat:"Indian Dance History", q:"How did Pt. Vishnu Narain Bhatkhande and Pt. Vishnu Digamber Paluskar contribute to Indian music?", a:"During the European period, they set up music institutions across India and began teaching music through institutional (non-hereditary) methods, making the art accessible beyond traditional families."},
+
+  // ─── MANIPURI DANCE ───
+  {cat:"Manipuri Dance", q:"What is the origin mythology of Manipuri dance?", a:"When Lord Shiva witnessed Krishna's Maharaas dance, he was enchanted and returned to Himalaya to recreate it with Parvati. He chose Manipur for this and invented instruments like Penga and Pena. Sheshnag (king of serpents) lit the area with the 'mani' in his hood, hence 'Manipur.'"},
+  {cat:"Manipuri Dance", q:"What are the four types of Raaslilas in Manipuri dance?", a:"1. Vasant Raas — Raas of spring season\n2. Maharaas — Raas of full moon day\n3. Kunj Raas — Raas of tree clusters\n4. Nitya Raas — Eternal Raas"},
+  {cat:"Manipuri Dance", q:"What is distinctive about Manipuri dancers' footwork and use of ankle bells?", a:"Manipuri dancers do NOT wear ankle bells (unlike other Indian forms). Their feet never strike the ground hard. Movements are subtle, aimed at devotion and grace. The dance has a preponderance of 'Lasya.'"},
+  {cat:"Manipuri Dance", q:"Describe the Manipuri female costume.", a:"Costume called 'Pulloi.' A loose lehanga of bright satin/silk called 'coomin' adorned with glass motifs and zari, covered with transparent silk (peshwan). Bamboo sticks inside near knees to give it a bell shape. Face covered with transparent silk. Hair raised into a knot. Gopis wear red; Radha wears green."},
+  {cat:"Manipuri Dance", q:"What instruments are characteristic of Manipuri dance?", a:"Cymbals (kartal or manjira) and double-headed drum (pung or mridang) of sankirtan — incorporated into the visual performance, unlike most other Indian dance forms."},
+
+  // ─── RASA ───
+  {cat:"Rasa & Bhava", q:"What is Rasa?", a:"Rasa is the cumulative result of Vibhava (stimulus), Anubhava (involuntary reaction), and Vyabhikari Bhava (voluntary transitory states). It is sentiment or flavor evoked in the audience."},
+  {cat:"Rasa & Bhava", q:"What are the 4 basic Rasas and their 5 derived Rasas?", a:"4 basic: Shringara (erotic), Vira (heroic), Raudra (terror/anger), Bibhatsa (disgust)\nDerived: Hasya (laughter) from Raudra; Adbhuta (wonder) from Vira; Bhayanaka (dread) from Bibhatsa\nAlso: Karuna (pathos) and Shanta (peace) complete the 9 Navarasa."},
+  {cat:"Rasa & Bhava", q:"Describe Shringara Rasa.", a:"Based on love (Rati). Produced in healthy youth of both sexes. Two kinds:\n• Sambhoga — fulfillment; expressed through glances, raised eyebrows, side glances, graceful steps\n• Vipralambha — separation; expressed through dejection, fatigue, suspicion, jealousy, patience, sleepiness"},
+  {cat:"Rasa & Bhava", q:"Describe Hasya Rasa.", a:"Laughter. Stimulated by disfigurement of dress, impudence, etc. Expressed by expansion of lips, nose, cheeks, wide staring/vibration of eyes. Six types: Smitha (gentle), Hasitha (laughter), Vihasitha (loud style), Upahasitha (satirical), Apahasita (silly), Athi Hasitha (loud laughter)."},
+  {cat:"Rasa & Bhava", q:"Describe Raudra Rasa.", a:"Anger. Stimulated by evil spirits, violent nature, fights, abuse, insults, lies. Vyabhikari Bhavas: cold-bloodedness, excitement, intolerance, sweating."},
+  {cat:"Rasa & Bhava", q:"Describe Karuna Rasa.", a:"Pathos/grief. Stimulated by curse, pain, calamity, separation from loved ones. Anubhavas: shedding tears, pallor, drooping limbs. Vyabhikari Bhavas: disgust, exhaustion, fear, confusion."},
+  {cat:"Rasa & Bhava", q:"Describe Veera (Vira) Rasa.", a:"Heroism. Produced by an energetic, determined, unrelenting nature. Comprises challenging words and deeds showing courage, boldness, bravery, and self-confidence."},
+  {cat:"Rasa & Bhava", q:"Describe Adbhuta Rasa.", a:"Wonder/amazement. Stimulated by sight of a divine person, achieving a desire, visiting temples. Anubhavas: distended eyes, steady glances, thrill, joy, appreciation. Vyabhikari Bhavas: being stunned, tears, stammering, excitement, restlessness."},
+  {cat:"Rasa & Bhava", q:"Describe Bibhatsa Rasa.", a:"Disgust. Stimulated by seeing/hearing undesirable, ugly, evil things. Expressed by withdrawing body, leering, spitting, agitation. Vyabhikari Bhavas: loss of memory, agitation, excitement, confusion, sickness."},
+  {cat:"Rasa & Bhava", q:"Describe Bhayanaka Rasa.", a:"Fear/dread. Stimulated by frightening sounds, objects, jackals/owls, empty houses/forests, stories of harm. Expressed by trembling, eyes flitting, hair standing, face losing colour, loss of voice. Vyabhikari Bhavas: stupefaction, sweating, stammering, confusion, death."},
+  {cat:"Rasa & Bhava", q:"Describe Shanta Rasa.", a:"Serenity and peace. Represents calm, unruffled repose — absence of all other rasas. Controversial: Bharata claims it as his own addition to the original 8 rasas proposed by Brahma. It is what the Buddha felt at enlightenment (nirvana). Represents complete harmony of mind, body, and universe. Often represented by steady, slow tempo in music."},
+  {cat:"Rasa & Bhava", q:"What are the three categories of Bhava?", a:"A. Sthaayi Bhavas — 8 permanent/dominant emotions (the 8 rasas)\nB. Vyabhikari Bhavas — 33 transitory/accessory emotions\nC. Saattvika Bhavas — 8 psycho-physical involuntary states\nTotal: 49 Bhavas are the source of expression of the rasas."},
+  {cat:"Rasa & Bhava", q:"What are the 8 Sthaayi Bhavas?", a:"Shringara (love), Hasya (laughter), Karuna (grief), Raudra (anger), Vira (energy), Bhayanaka (fear), Bibhatsa (disgust), Adbhuta (wonder) — corresponding to the 8 original rasas."},
+  {cat:"Rasa & Bhava", q:"What is Vibhava?", a:"That which leads to perception — a cause. The stimulus or cause of words, gestures, and facial expressions. 'Vibhavita' means 'understood.'"},
+  {cat:"Rasa & Bhava", q:"What is Anubhava?", a:"Reactions accompanied by words, gestures, and facial expressions that follow or express a bhava. The observable involuntary or voluntary expressions of an emotion."},
+  {cat:"Rasa & Bhava", q:"Name 10 of the 33 Vyabhikari Bhavas.", a:"1. Nirveda (self-deprecation) 2. Glani (exhaustion) 3. Shanka (doubt/suspicion) 4. Asuya (envy) 5. Mada (intoxication) 6. Shravana/Shrama (fatigue) 7. Alasya (laziness) 8. Daivya (ill-luck) 9. Chinta (anxiety) 10. Moha (fainting)"},
+  {cat:"Rasa & Bhava", q:"What are the 8 Saattvika Bhavas?", a:"1. Stamba — stupefaction/numbness\n2. Sveda — sweating/perspiration\n3. Romaancha — horripilation (hair standing on end)\n4. Svarabedha — break in the voice\n5. Vepathu — trembling\n6. Vaivarnya — change of skin colour/pallor\n7. Asru — tears\n8. Pralaya — swoon/fainting"},
+  {cat:"Rasa & Bhava", q:"What makes Saattvika Bhavas unique?", a:"They are not enacted emotions but genuine psycho-physical reactions at the height of emotional experience (e.g., perspiration, tears, voice change). They cannot be faked — they require true concentration, knowledge of human mind, and technical skill. Without Sattvika, Angika and Vachika Abhinaya become lifeless."},
+
+  // ─── ABHINAYA ───
+  {cat:"Abhinaya", q:"What does 'Abhinaya' mean etymologically?", a:"'Abhi' means 'towards' and 'ni/Naya' (root) means 'to carry.' The dancer carries meaning towards the spectators — reaching out to the audience."},
+  {cat:"Abhinaya", q:"What are the 4 types of Abhinaya?", a:"1. Angika Abhinaya — bodily gestures\n2. Vachika Abhinaya — verbal expression (speech/song)\n3. Aharya Abhinaya — costume, makeup, ornaments, stage props\n4. Sattvika Abhinaya — depiction of mental/emotional state (psycho-physical)"},
+  {cat:"Abhinaya", q:"What is the famous shloka from Abhinaya Darpanam?", a:"'Yatho Hastato Drishti; Yatho Drishtisto Manaha; Yatho Manastato Bhavaha; Yatho Bhavastato Rasaha'\n\nTranslation: Where the hands go, eyes follow; where eyes go, the mind follows; where the mind goes, emotions arise; where emotions are, Rasa is created."},
+  {cat:"Abhinaya", q:"Describe Angika Abhinaya and how the body is divided.", a:"Expression through body parts. Body divided into:\n• Anga (6 major limbs): head, hands, chest, sides, hips, legs (some add neck)\n• Pratyanga (6 minor limbs): shoulders, arms, back, stomach, thighs, shanks (some add wrists, elbows, knees)\n• Upanga (12 facial parts): eyes, eyebrows, pupil, cheeks, nose, jaws, lips, teeth, tongue, chin, face"},
+  {cat:"Abhinaya", q:"Describe Vachika Abhinaya.", a:"Expression through speech — poetry, dialogues, and songs with suggested meaning. Natyashastra details different meters, strong/weak points of poetic writing, figures of speech. Musical notes create mood and proper tala. Dialogue/song provides a framework expanded by Angika Abhinaya."},
+  {cat:"Abhinaya", q:"Describe Aharya Abhinaya.", a:"Make-up, costumes, ornaments, colors, hairstyles specific to characters, plus stage props and decor. Kathakali gives the most importance to Aharya — uses symbolic green, black, and red makeup to portray epic characters at a larger-than-life scale. It is the only external vehicle (besides the body) used in Abhinaya."},
+  {cat:"Abhinaya", q:"What does 'Sattva' mean in the context of Sattvika Abhinaya?", a:"'Pure' or 'real' in Sanskrit. Sattvika Abhinaya is real, natural, heartfelt expression — subtle feelings like horripilation, perspiration, or tears that can only be expressed when genuinely felt. Also called Psycho-Physical representation."},
+
+  // ─── BODY MOVEMENTS ───
+  {cat:"Body Movements", q:"What are the 6 Angas?", a:"Siras (head), Hasta (hands), Vaksas (chest), Parsva (sides), Katitata (hips), Pada (legs). Some texts also include Griva (neck) as the 7th."},
+  {cat:"Body Movements", q:"What are the 6 Pratyangas?", a:"Skandha (shoulders), Bahu (arms), Prstha (back), Udara (stomach), Uru (thighs), Jangha (shanks/calves). Some also include Manibandha (wrist), Kurpara (elbows), Janu (knees)."},
+  {cat:"Body Movements", q:"What are the 12 Upangas?", a:"Drsti (eyes), Bhru (eyebrows), Puta (pupil/eyelids), Kapola (cheeks), Nasika (nose), Adhara (jaws), lips, teeth, tongue, chin, and face. Some add heels, fingers, feet, palm."},
+  {cat:"Body Movements", q:"What is Angashudhi?", a:"When all Angas (main body parts) coordinate perfectly with Pratyanga and Upanga — 'Anga' (body parts) + 'shudhi' (perfect). The state of perfection every dancer should strive for."},
+  {cat:"Body Movements", q:"What are the 9 Shirobhedha (head movements)?", a:"1. Samam — head straight\n2. Udvahitam — head raised\n3. Adhomukham — head lowered\n4. Alolitam — rotating head clockwise & anti-clockwise\n5. Dhutam — nodding as if saying 'NO'\n6. Kampitam — shaking the head\n7. Paravruttam — lifting head from right side\n8. Utkhiptam — lifting head from left side\n9. Parivahitam — nodding as if saying 'YES'"},
+  {cat:"Body Movements", q:"What are the 4 Greevabhedha (neck movements)?", a:"1. Sundari — movement on both sides\n2. Tirashcheena — same with increased speed\n3. Parivartita — movement to the corners\n4. Prakampita — moving neck like a rooster"},
+  {cat:"Body Movements", q:"What are the 8 Drushtibhedha (eye movements)?", a:"1. Samam — straight\n2. Alolitam — eyeballs rotating\n3. Sachi — looking sideways without turning head\n4. Pralokana — looking sideways alternately\n5. Nimeelana — looking down\n6. Ullokana — looking up\n7. Anuvrutta — looking up and down\n8. Avalokana — looking deep down"},
+  {cat:"Body Movements", q:"What are the 6 Bhru-Bhedha (eyebrow movements)?", a:"1. Sahaja — natural, composed\n2. Patita — lowered from rest\n3. Utkshipta — one or both raised\n4. Chatura — both moved, pleasant expression\n5. Rechita — one brow raised charmingly\n6. Kunchita — one or both arched/bent"},
+
+  // ─── NRITTA / NRITYA / NATYA ───
+  {cat:"Nritta / Nritya / Natya", q:"What is Nritta?", a:"Pure/abstract dance — illustration of rhythm through graceful body movements with no poetic meaning. Synchronizes rhythm and time. Consists of hand gestures, dance patterns, concluding movements, foot beats, and dance poses. Has great popular appeal per Natyashastra."},
+  {cat:"Nritta / Nritya / Natya", a:"Illustration of poetry through graceful/designed movements — the dancer expresses the meaning of a song through facial expressions, hand/leg movements, and Nritta. Uses all four types of Abhinaya. Describes both Sanchari Bhava (transitory) and Sthayi Bhava (prevailing states).", q:"What is Nritya?"},
+  {cat:"Nritta / Nritya / Natya", q:"What is Natya?", a:"Achieving a story through speech, music, Nritta, and Nritya together. Used to perform great Hindu epics (Ramayana, Mahabharata). Expresses all known human emotions. Equivalent to imitation/mimicry. Has two production types: Lokadharmi (realistic) and Natyadharmi (conventional/symbolic)."},
+  {cat:"Nritta / Nritya / Natya", q:"What is the difference between Lokadharmi and Natyadharmi?", a:"Lokadharmi — realistic production: reproduction of human behaviour naturally on stage.\nNatyadharmi — conventional production: use of artificial expressions and symbolism; considered more stylized/fake than realistic."},
+
+  // ─── TANDAVA & LASYA ───
+  {cat:"Tandava & Lasya", q:"What is Tandava and who originated it?", a:"A powerful dance form originated by Lord Shiva. After killing demon Tripurasur, Shiva danced in rapture. His disciple Tandu Muni re-enacted it, so it was named 'Tandava.' Expresses Courage (Veerta), Extreme Anger (Raudra), Hatred (Vibhatsa), Enjoyment (Anand), and Compassionate anger (Karuna Janit Krodh)."},
+  {cat:"Tandava & Lasya", q:"What are the 7 sub-classifications of Tandava?", a:"1. Tripur Tandava — after killing Tripurasur; expresses Veerta and Raudra; bols in Adi Laya\n2. Anand Tandava — Shiva's joy dance after Uma performed Lasya to pacify him\n3. Gauri Tandava — Shiva and Parvati dance together in Shringar Rasa\n4. Kalika Tandava — Shiva's Bhairav form to destroy evil\n5. Sandhya Tandava — after Sati's death; Shiva carries her body; starts in Karuna, ends in Raudra/Bhayanaka\n6. Uma Tandava — stresses conjugal love and affection\n7. Samhar Tandava — reflects destruction of the entire universe"},
+  {cat:"Tandava & Lasya", q:"What instruments are used in Tandava?", a:"'Nada Pradhan' (percussion instruments) with echo effect — Ghariyal, Jhanjh, Dumroo, Mrudang, Chang, Dhausa, Naubat."},
+  {cat:"Tandava & Lasya", q:"What is the costume for Tandava performance?", a:"Male dress: hair tied like a Jata (bun) showing half-moon and River Ganga, Angvastram akin to lion skin. Tripunda (Shaiva sign) on forehead, Trident in one hand, Dumroo in the other. Bhasmi (ashes) on body."},
+  {cat:"Tandava & Lasya", q:"What is Lasya and who created it?", a:"A soft, Shringarik dance created by Goddess Uma/Parvati to pacify the angry Shiva after Tripurasur's death. Uma taught it to Usha (daughter of Daitya Banasur) who popularized it in Vrindavan. Performed more effectively by females."},
+  {cat:"Tandava & Lasya", q:"Which dance forms trace their origin to Lasya?", a:"Raas Nritya (Mathura), Halisak (South India), Kathak, Bharatnatyam, Manipuri, Odissi, Mohiniattam, Kuchipudi."},
+  {cat:"Tandava & Lasya", q:"What are the 3 types of Lasya Nritya?", a:"1. Vikat Lasya — exhibits Laya, Taal, and Bhavas during performance\n2. Visham Lasya — uses Bhramari through horizontal, circular, slanted movements with special footwork\n3. Laghu Lasya — produces sound on earth through anklets and Anchit Kunchit Padvinyas"},
+  {cat:"Tandava & Lasya", q:"What instruments and costume are used in Lasya?", a:"Instruments: soft sound, high bass — Manjira, Flute, Ghunghroo, Madal, Khol, Tabla, Tumburu.\nCostume: extremely Shringarik — Chunnatdar Dhoti, broad Waist Bandh and Patka. Flower garlands in hair, Chunnis in bright colors, hands/neck adorned with pearls and flowers."},
+
+  // ─── GHARANAS ───
+  {cat:"Gharanas", q:"Describe the Lucknow Gharana of Kathak.", a:"Flourished in Nawab Wajid Ali Shah's court (early 19th century). Founded by Thakur Prasad Maharaj; developed by sons Bindadin Maharaj and Kalkadin Maharaj; further by Achchan Maharaj, Lachhu Maharaj, Shambhu Maharaj. Currently: Pt. Birju Maharaj (chief representative). Known for: grace, delicate movements, elegance, Thumris, Dadras, Horis with Abhinaya."},
+  {cat:"Gharanas", q:"Describe the Banaras (Benaras) Gharana of Kathak.", a:"Developed by Acharya Sukhdev Maharaj Ji. Rooted in Banaras ('Devnagri' — land of Gods). Dancers perform on bhajans and kavit parans based on devotion. Uses Natwari bols (different from tabla/pakhawaj). Different thaat and tatkaar; chakkars minimal but taken from both right and left. Great use of the floor for Sam. Luminaries: Late Natraj Gopi Krishna Ji & Sitara Devi Ji."},
+  {cat:"Gharanas", q:"Describe the Jaipur Gharana of Kathak.", a:"Based on Veer Ras; adheres to Kshatriya family values. Developed in courts of Kachchwaha kings of Jaipur, Rajasthan. Emphasis on technical aspects: complex/powerful footwork, multiple spins, laykari, complicated compositions in various talas. Mainly composed on Parmelu bols; incorporates Pakhawaj parans. Luminaries: Pt. Sundar Prasad, Pt. Gauri Shankar, Padmashri Roshan Kumari, Late Pt. Durga Lal, Pt. Rajendra Gangani."},
+  {cat:"Gharanas", q:"What distinguishes Banaras Gharana bols from other gharanas?", a:"Banaras Gharana uses Natwari or dance bols exclusively, which are different from both tabla bols and pakhawaj bols. This is its most exclusive characteristic."},
+  {cat:"Gharanas", q:"What ras is the Jaipur Gharana based on, and what is its emphasis?", a:"Veer Ras (heroic sentiment), based on the Kshatriya tradition. Emphasis on technical mastery: complex footwork, multiple chakkars (spins), laykari (rhythmic variations), Parmelu bols, and Pakhawaj-based parans."},
+
+  // ─── SAMYUKTA HASTA ───
+  {cat:"Samyukta Hasta", q:"What is Chakra Hasta?", a:"Both palms in Ardhachandra mudra touching each other — right palm vertical, left palm horizontal over it. Represents a wheel/circle. Used in dance to show Lord Vishnu's Sudarshana Chakra (divine disc weapon)."},
+  {cat:"Samyukta Hasta", q:"What is Samputa Hasta?", a:"Fingers in Chakra hasta bent to create a hollow at the center of the palm. Used to denote: 1. Concealment of objects / secrets / something hidden safely. 2. The chest."},
+  {cat:"Samyukta Hasta", q:"What is Pasha Hasta?", a:"Both hands in Tamrachuda interlocked with each other. Denotes: internal fights/quarrels, a string, a chain."},
+  {cat:"Samyukta Hasta", q:"What is Kilaka (Keelaka) Hasta?", a:"Both little fingers interlocked with each other. Denotes: feeling of love and affection; funny/hilarious conversation."},
+  {cat:"Samyukta Hasta", q:"What is Matsya Hasta?", a:"Right palm placed over the back of the left palm, both in Ardhachandra. Denotes: a fish; also the Matsya Avatara of Lord Vishnu."},
+  {cat:"Samyukta Hasta", q:"What is Koorma (Kurma) Hasta?", a:"In Chakra hasta, bend all fingers (except thumb and little fingers) and hold palms tight. Denotes: a tortoise; also Kurma Avatara of Lord Vishnu."},
+  {cat:"Samyukta Hasta", q:"What is Varaha Hasta?", a:"Both hands in Mrigashirsha hasta with left palm over right palm. Denotes: a boar/wild pig; Varaha Avatara of Lord Vishnu."},
+  {cat:"Samyukta Hasta", q:"What is Garuda Hasta?", a:"Both hands in Ardhachandra placed over one another with only thumbs interlocked. Denotes: a hawk; birds flying."},
+  {cat:"Samyukta Hasta", q:"What is Nagabandha Hasta?", a:"Both hands in Sarpashirsha hasta crossed at the wrists. Denotes: snakes twining, coiling, or encircling."},
+  {cat:"Samyukta Hasta", q:"What is Katakavardhana (Khatwa) Hasta?", a:"Both hands crossed in Katakamukha mudra. Denotes: coronation ceremony, worship, marriage."},
+  {cat:"Samyukta Hasta", q:"What is Bhairunda (Bheruda) Hasta?", a:"Hands in Kapitta hasta crossed at the wrists (or joined at the wrists without crossing). 'Bhairunda/Bherunda' means 'terrible' in Sanskrit. Denotes: the mythological two-headed single-bodied Bhairunda eagle; a pair of birds sitting together (hands joined at wrists, not crossed)."},
+
+  // ─── LIFE SKETCHES ───
+  {cat:"Artists", q:"Who was Achhan (Achchan) Maharaj?", a:"Born to Shri Kalka Prasad in Lamuha, Sultanpur. Real name: Jagannath. Eldest son of Kalka Prasad. Called 'Emperor of Dance of the 20th Century.' Master of intricate beats and emoting. Specialized in feminine beauty/feelings and Krishna-themed compositions. Loved Lucknow — said its 'Nazakat' (Nawab-softness) was essential for dance like mountain air for TB patients. Father of Pt. Birju Maharaj."},
+  {cat:"Artists", q:"Who was Pandit Shambhu (Shambhoo) Maharaj?", a:"(1910 – November 4, 1970). Youngest son of Kalka Prasad Maharaj. Real name: Shambhunath Mishra. Trained by uncle Bindadin Maharaj (from age 8) and brother Achhan Maharaj. Learned Natwari dance from Achhan Maharaj and Thumri from Ustad Rahimuddin Khan of Benaras. Known as 'King of Emoting' (Abhinaya Chakravarti). Joined Bharatiya Kala Kendra (later Kathak Kendra), Delhi in 1952. Awards: Padmashri (1956), Sangeet Natak Akademi Fellowship (1967)."},
+  {cat:"Artists", q:"Who was Lachhu Maharaj?", a:"Real name: Baijnath Prasad. Second son of Kalka Prasad. Trained by father, uncle Bindadin Maharaj, and elder brother Achhan Maharaj. Performed from age 10. Known for delicacy, sentimentality, sensuality in dance. Pioneer in Kathak choreography for films: Mughal-E-Azam, Pakeeza, Swarup Mahal, Kale Badal, etc. Composed popular pieces: 'Bhartiya Kisan,' 'Madya Nishedh.' Died 1977 in Lucknow."},
+  {cat:"Artists", q:"Who was Pt. Narayan Prasad?", a:"Born 1908 in the Hari Prasad–Hanuman Prasad Gharana of Jaipur. Son of Pt. Hanuman Prasad; nephew of Pt. Hariprasad. Training began at age 8; first public performance at 12. Equal command on Rhythm (Laya) and emoting. Specialty: Shringar. Accomplished Tabla and Pakhawaj player. Devotee of Krishna; composed Thumris and Kavitts on Krishna Leela. Honoured as 'Nrityacharya' (1957, Belgaum, All India Gandharva Mahavidyalaya Mandal). Died 1958."},
+  {cat:"Artists", q:"Who was Bindadin Maharaj?", a:"Son of Thakur Prasad Maharaj (court dancer of Nawab Wajid Ali Shah). Elder brother of Kalkadin Maharaj. A pioneering figure who brought the Lucknow Gharana into real existence. Teacher of his nephews Achhan Maharaj and Shambhu Maharaj (who he trained from age 8)."},
+  {cat:"Artists", q:"Who are the Kalka Prasad lineage sons and their contributions?", a:"Kalka Prasad Maharaj's sons:\n• Bindadin Maharaj — senior founder of Lucknow Gharana style\n• Kalkadin Maharaj — co-founder\n• Achchan Maharaj — 'Emperor of Dance'; father of Birju Maharaj\n• Lachhu Maharaj — emoting and film choreography\n• Shambhu Maharaj — 'King of Emoting'; Padmashri 1956"},
+
+  // ─── KATHAK vs NATWARI ───
+  {cat:"Banaras Gharana", q:"What are Natwari Bols?", a:"Dance bols exclusive to the Banaras Gharana — different from both tabla bols and pakhawaj bols. The Banaras Gharana is characterized by exclusive use of Natwari/dance bols in performance."},
+
+  // ─── ADDITIONAL CONCEPTS ───
+  {cat:"Terminology", q:"What is Bhramari?", a:"Circling/spinning movement. Listed under Nritta body movements. Also called 'Chakkars' — the spinning pirouettes that are a spectacular feature of Kathak. The Jaipur Gharana emphasizes multiple spins; the Banaras Gharana keeps them minimal but takes them from both sides."},
+  {cat:"Terminology", q:"What is GatNikas and GatBhava?", a:"Both are part of the emoting/abhinaya section of Kathak performance. GatNikas and GatBhava involve demonstrating expressive content (emotions and actions) — performed alongside Thumri Bhav."},
+  {cat:"Terminology", q:"What are Amad, Tode, and Tukde in Kathak?", a:"Nrit compositions performed in the pure dance section of Kathak. Along with Thath, Paran, and Tatkar, they form the Nrit portion of a Kathak recital. Each is a distinct rhythmic composition."},
+  {cat:"Kathak History", q:"What is 'Lehera' in the context of Kathak?", a:"A musical phrase played as background during Nritta — specifically during the rhythmic footwork section. Dancers execute various rhythmic footwork patterns to the background of Lehera."},
+  {cat:"Kathak History", q:"What is the specialty of Kathak compared to other Indian dance forms?", a:"Kathak has a unique blend: emotions are expressed without lyrics — only music and mimicry. Uses the whole body for emotion. Unique Ghungroo use (individually strung, not pad-mounted). Artists have freedom to organize their own performance. Spectacular Bhramaris (spins). Blend of divine androgyny — intellectual, suggestive, and abstract."},
+  {cat:"Manipuri Dance", q:"Where does Manipuri dance originate and what is its geographic significance?", a:"Originates from Manipur, a state in north-eastern India on the border with Myanmar (Burma). Surrounded by mountains and geographically isolated at the meeting point of the orient and mainland India, it developed unique aesthetics, values, conventions, and ethics. The cult of Radha and Krishna (particularly the Raslila) is central."},
+  {cat:"Indian Dance History", q:"Who is 'Amrapali' and what is her significance?", a:"Famous danseuse of the Buddha period (ca. 2500 BC) who ultimately became Buddha's disciple and renounced the world. Her story reveals the high status of dance during the Buddhist period."},
+  {cat:"Indian Dance History", q:"Who was Krishnadev Rai and what was Ganika Nagar?", a:"King during the Vijaynagar Kingdom period who established 'Ganika Nagar' — a separate settlement for dancers (Devdasis) to live and practice. This was during the Mughal period when south Indian dance flourished independently."},
+  {cat:"Rasa & Bhava", q:"What is Vyabhikari Bhava #15 — Harsha?", a:"Joy. Vibhavas: achieving one's desires, pleased minds, blessings of kings/gods/elders. Anubhavas: pleased look, cheerful face, embracing, feeling thrilled, tears of joy."},
+  {cat:"Rasa & Bhava", q:"What is Vyabhikari Bhava — Garva?", a:"Pride/arrogance. Vibhavas: prosperity, handsome figure, youth. Anubhavas: jealousy, argumentativeness, looking at oneself in a mirror, contemptuous laughter."},
+  {cat:"Rasa & Bhava", q:"What is Vyabhikari Bhava — Unmaada?", a:"Insanity. Vibhavas: separation, loss of wealth, natural calamities, disturbance of the 3 humours (Vaata/wind, Pitta/bile, Kafa/phlegm). Anubhavas: laughing or crying, moving in a chaotic manner."},
+];
+
+// State
+let cards = [...ALL_CARDS];
+let idx = 0;
+let flipped = false;
+let scores = {}; // cardId -> 'right' | 'wrong'
+let currentCat = 'All';
+let filteredCards = [...cards];
+
+const CATS = ['All', ...new Set(ALL_CARDS.map(c => c.cat))];
+
+// DOM refs
+const flashcard = document.getElementById('flashcard');
+const cardQuestion = document.getElementById('card-question');
+const cardAnswer = document.getElementById('card-answer');
+const cardCatTag = document.getElementById('card-cat-tag');
+const cardCounter = document.getElementById('card-counter');
+const progressFill = document.getElementById('progress-fill');
+const statRight = document.getElementById('stat-right');
+const statWrong = document.getElementById('stat-wrong');
+const statUnseen = document.getElementById('stat-unseen');
+const cardArea = document.getElementById('card-area');
+const controls = document.getElementById('controls');
+const completeScreen = document.getElementById('complete-screen');
+
+function buildTabs() {
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  CATS.forEach(cat => {
+    const t = document.createElement('button');
+    t.className = 'tab' + (cat === currentCat ? ' active' : '');
+    t.textContent = cat === 'All' ? `All (${ALL_CARDS.length})` : cat;
+    t.onclick = () => selectCat(cat);
+    tabsEl.appendChild(t);
+  });
+}
+
+function selectCat(cat) {
+  currentCat = cat;
+  buildTabs();
+  filteredCards = cat === 'All' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.cat === cat);
+  idx = 0;
+  completeScreen.classList.remove('show');
+  cardArea.style.display = 'flex';
+  controls.style.display = 'flex';
+  showCard();
+  updateStats();
+}
+
+function cardId(card) { return card.cat + '||' + card.q; }
+
+function showCard() {
+  if (idx >= filteredCards.length) { showComplete(); return; }
+  const card = filteredCards[idx];
+  cardQuestion.textContent = card.q;
+  cardAnswer.textContent = card.a;
+  cardCatTag.textContent = card.cat;
+  cardCounter.textContent = `${idx + 1} / ${filteredCards.length}`;
+  progressFill.style.width = ((idx / filteredCards.length) * 100) + '%';
+  // Reset flip
+  flipped = false;
+  flashcard.classList.remove('flipped');
+}
+
+function flipCard() {
+  flipped = !flipped;
+  flashcard.classList.toggle('flipped', flipped);
+}
+
+function markCard(result) {
+  if (idx >= filteredCards.length) return;
+  const card = filteredCards[idx];
+  scores[cardId(card)] = result;
+  updateStats();
+  nextCard();
+}
+
+function nextCard() {
+  idx++;
+  if (idx >= filteredCards.length) { showComplete(); return; }
+  showCard();
+}
+
+function prevCard() {
+  if (idx > 0) { idx--; showCard(); }
+}
+
+function updateStats() {
+  let right = 0, wrong = 0, unseen = 0;
+  filteredCards.forEach(c => {
+    const s = scores[cardId(c)];
+    if (s === 'right') right++;
+    else if (s === 'wrong') wrong++;
+    else unseen++;
+  });
+  statRight.textContent = right + ' correct';
+  statWrong.textContent = wrong + ' to review';
+  statUnseen.textContent = unseen + ' unseen';
+  progressFill.style.width = (((right + wrong) / filteredCards.length) * 100) + '%';
+}
+
+function shuffleCards() {
+  filteredCards.sort(() => Math.random() - 0.5);
+  idx = 0;
+  completeScreen.classList.remove('show');
+  cardArea.style.display = 'flex';
+  controls.style.display = 'flex';
+  showCard();
+}
+
+function resetAll() {
+  scores = {};
+  idx = 0;
+  filteredCards = currentCat === 'All' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.cat === currentCat);
+  completeScreen.classList.remove('show');
+  cardArea.style.display = 'flex';
+  controls.style.display = 'flex';
+  updateStats();
+  showCard();
+}
+
+function retryWrong() {
+  const wrongCards = filteredCards.filter(c => scores[cardId(c)] === 'wrong');
+  if (wrongCards.length === 0) return;
+  filteredCards = wrongCards;
+  // Clear wrong status for retry
+  wrongCards.forEach(c => delete scores[cardId(c)]);
+  idx = 0;
+  completeScreen.classList.remove('show');
+  cardArea.style.display = 'flex';
+  controls.style.display = 'flex';
+  updateStats();
+  showCard();
+}
+
+function showComplete() {
+  let right = 0, wrong = 0;
+  filteredCards.forEach(c => {
+    if (scores[cardId(c)] === 'right') right++;
+    else if (scores[cardId(c)] === 'wrong') wrong++;
+  });
+  document.getElementById('final-right').textContent = right;
+  document.getElementById('final-wrong').textContent = wrong;
+  const pct = filteredCards.length > 0 ? Math.round((right / filteredCards.length) * 100) : 0;
+  document.getElementById('complete-msg').textContent =
+    `You scored ${pct}% on ${filteredCards.length} cards. ${pct >= 80 ? 'Excellent work! 🌟' : pct >= 60 ? 'Good progress! Keep practicing.' : 'Keep studying — you\'ll get there!'}`;
+  const retryBtn = document.getElementById('retry-btn');
+  retryBtn.style.display = wrong > 0 ? 'block' : 'none';
+  progressFill.style.width = '100%';
+  completeScreen.classList.add('show');
+  cardArea.style.display = 'none';
+  controls.style.display = 'none';
+}
+
+// Swipe support
+let touchStartX = 0, touchStartY = 0;
+flashcard.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+flashcard.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { flipCard(); return; }
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+    if (dx < 0) markCard('wrong');
+    else markCard('right');
+  }
+}, { passive: true });
+flashcard.addEventListener('click', flipCard);
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  else if (e.key === 'ArrowRight') markCard('right');
+  else if (e.key === 'ArrowLeft') markCard('wrong');
+  else if (e.key === 'ArrowDown') nextCard();
+  else if (e.key === 'ArrowUp') prevCard();
+});
+
+// Init
+buildTabs();
+showCard();
+updateStats();
+</script>
+</body>
+</html>
